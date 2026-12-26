@@ -87,6 +87,28 @@ ghealth data exercise list --from today --limit 1
 ghealth data heart-rate list --filter 'heart_rate.sample_time.physical_time >= "2026-03-29T13:18:32Z" AND heart_rate.sample_time.physical_time < "2026-03-29T13:40:00Z"'
 ```
 
+## Interpreting HRV, ECG, and sleep
+
+These types invite clinical conclusions the data alone cannot support. Report provenance with every claim: metric, method, time window, and source. When the data cannot support a claim, say so plainly and stop there.
+
+**HRV method is part of the value:**
+- `heart-rate-variability` values are RMSSD. SDNN and RMSSD measure different things and are not interchangeable. Never compare, convert, or trend one against the other, and never merge values from different methods, devices, or windows (overnight vs daytime, short sample vs full sleep) into one series.
+- Do not assume `daily-heart-rate-variability` uses the same method or window as the sample type. Check `ghealth schema type daily-heart-rate-variability` and report the field name exactly as returned. If the method is unknown, label it unknown and abstain from comparison.
+- A single HRV value supports no recovery or readiness verdict. Compare only against a baseline from the same method, window, and source, and state how many nights or days that baseline covers.
+
+**ECG classification is quoted, never re-diagnosed:**
+- Report `resultClassification` verbatim with the recording time. Never re-diagnose AFib, sinus rhythm, or any other rhythm from the waveform samples, and never upgrade an inconclusive or unclassified result into a diagnosis in either direction.
+- `irregular-rhythm-notification` is an alert window, not a diagnosis. Report it as a notification with its time window, nothing more.
+- If the user reports symptoms such as chest pain, fainting, or severe shortness of breath, direct them to urgent medical care instead of interpreting the recording.
+
+**Missing sleep means abstain, not zero:**
+- No sleep session for a night means no data (device not worn, not synced, or not recorded). It is not zero sleep and not poor sleep. The same rule as missing activity days applies here.
+- If last night is missing or stale, or stage data is absent, abstain from recovery, readiness, and sleep quality claims. State the last recorded night and what is missing.
+- Never infer sleep duration or stages from heart rate, HRV, steps, or inactivity.
+
+**Conflicting sources are reported, not averaged:**
+- When `list` and `reconcile`, or two devices, disagree, report both values with source and time. Do not silently pick one, and never average classifications or stage minutes across sources into a single invented value.
+
 ## Exporting data for analysis
 
 **Use `-o <file>` to write data to a file.** When `-o` is set, stdout shows only a summary with the column schema — not the data itself. This means you can fetch data and immediately write analysis code using the column names from stdout, without reading the file.
